@@ -4,7 +4,10 @@
 env/
 venv/
 
-# Project Outputs
+# Project Inputs & Outputs
+# Ignoring the data files
+data/
+
 # Ignoring the generated JSON files so that they don't pollute the repo
 output/
 *_result.json

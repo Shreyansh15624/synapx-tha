@@ -16,7 +16,7 @@ class IncidentInformation(BaseModel):
 
 class InvolvedParties(BaseModel):
     claimant: Optional[str] = Field(None, description="Name of the person filing the claim.")
-    third_parties: Optional[str] = Field(default_factory=list, description="Names of any other drivers, passengers or witness involved.")
+    third_parties: Optional[List[str]] = Field(default_factory=list, description="Names of any other drivers, passengers or witness involved.")
     contact_details: Optional[str] = Field(None, description="Phone numbers or emails of the involved parties.")
 
 class AssetDetails(BaseModel):

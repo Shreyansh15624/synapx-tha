@@ -39,10 +39,17 @@ def extract_structured_data(raw_text: str, engine: str = "gemini", local_model: 
         # 2. Convert it to a formatted string so the LLM can easily read it
         schema_instructions = json.dumps(schema_dict, indent=2)
         
+        # 3. Aggresive Prompting to prevent Wrapper Hallucinations
+        prompt = (
+            "You are a precise insurance claims agent. Extract the required fields "
+            "from the following FNOL document text into the provided JSON structure.\n\n"
+            f"Text:\n{raw_text}"
+        )
+
         payload = {
             "model": local_model,
-            "prompt": f"You are a precise insurance claims agent. Extract the data into strict JSON matching the exact schema: {schema_instructions}\n\nText:\n{raw_text}",
-            "format": "json",
+            "prompt": prompt,
+            "format": schema_dict,
             "stream": False
         }
 
@@ -50,9 +57,18 @@ def extract_structured_data(raw_text: str, engine: str = "gemini", local_model: 
             response = requests.post(url, json=payload)
             response.raise_for_status()
 
-            # Parsing the raw JSON back into the strict Pydantic Schema
+            # 4. Defensive parsing the raw JSON back into the strict Pydantic Schema
             raw_json = response.json().get("response", "{}")
-            return ClaimRoutingOutput.model_validate_json(raw_json)
+            raw_dict = json.loads(raw_json)
+
+            # The Quick-fixer script incase Llama wrapped everything in a single hallucinated parent root key
+            if len(raw_dict.keys()) == 1:
+                first_key = list(raw_dict.keys())[0]
+                # Checking if the model ignored the instructions and used a wrapper anyways
+                if first_key not in {"extractedFields", "missingFields", "recommendedRoute", "reasoning"}:
+                    raw_dict = raw_dict[first_key]
+
+            return ClaimRoutingOutput.model_validate(raw_dict)
         
         except requests.exceptions.RequestException as e:
             raise RuntimeError(f"Ollama connection failed. Ensure the local daemon is running. Error: {e}")
