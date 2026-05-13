@@ -37,7 +37,6 @@ def extract_structured_data(raw_text: str, engine: str = "gemini", local_model: 
         # 1. Generate the strict JSON schema for Pydantic
         schema_dict = ClaimRoutingOutput.model_json_schema()
         # 2. Convert it to a formatted string so the LLM can easily read it
-        schema_instructions = json.dumps(schema_dict, indent=2)
         
         # 3. Aggresive Prompting to prevent Wrapper Hallucinations
         prompt = (
